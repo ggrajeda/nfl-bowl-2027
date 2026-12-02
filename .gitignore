@@ -1,0 +1,10 @@
+# Kaggle competition data (2.2 GB; download separately)
+nfl-big-data-bowl-2027/
+
+# macOS
+.DS_Store
+
+# R
+.Rhistory
+.RData
+.Rproj.user/
