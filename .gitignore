@@ -8,3 +8,6 @@ nfl-big-data-bowl-2027/
 .Rhistory
 .RData
 .Rproj.user/
+
+output/*.csv
+output/*.rds

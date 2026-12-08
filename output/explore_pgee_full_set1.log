@@ -1,0 +1,13 @@
+== DL pressure ~ kinematics + situation | 76 players, 25645 plays, p = 41 penalized
+independence: rho = 0.000; lambda min 0.0069 / 1se 0.1299; CV loss null-pen 0.6661 -> min 0.6412; path sizes [32 31 28 25 18 9 3 3 1 1 0 0]; all converged: TRUE (36 s)
+exchangeable: rho = 0.001; lambda min 0.0069 / 1se 0.1299; CV loss null-pen 0.6754 -> min 0.6456; path sizes [32 31 29 25 13 9 3 3 1 1 0 0]; all converged: TRUE (43 s)
+Kept of 41: GEE |z|>1.96 ind 16 / exch 14; PGEE(min) ind 28 / exch 29; PGEE(1se) ind 1 / exch 1; stable (>=0.8) ind 1 / exch 1; LASSO min 34 / 1se 1
+        term gee_exc gee_z_exc pgee_1se_ind pgee_1se_exc pgee_z_exc stab_ind stab_exc lasso_1se
+      <char>   <num>     <num>        <num>        <num>      <num>    <num>    <num>     <num>
+1:    d10_15   0.796    12.620         0.54        0.543     18.307     0.98      0.9     0.186
+2:  log_pick  -0.127    -5.569         0.00        0.000     -2.263     0.00      0.0     0.000
+3:       d05   0.399     4.245         0.00        0.000      3.208     0.00      0.0     0.000
+4:    d05_10  -0.568    -5.819         0.00        0.000     -1.953     0.00      0.0     0.000
+5:      qtr2  -0.063    -3.018         0.00        0.000     -2.802     0.00      0.0     0.000
+6: f_shotgun  -0.155    -3.683         0.00        0.000     -2.362     0.00      0.0     0.000
+7:  f_pistol  -0.075    -2.940         0.00        0.000     -1.627     0.00      0.0     0.000

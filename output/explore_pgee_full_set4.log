@@ -1,0 +1,22 @@
+== OL pressure prob allowed ~ pass set | 70 players, 47570 plays, p = 37 penalized
+independence: rho = 0.000; lambda min 0.0030 / 1se 0.0370; CV loss null-pen 0.9454 -> min 0.8087; path sizes [28 24 21 19 14 13 8 9 5 3 1 1]; all converged: TRUE (145 s)
+exchangeable: rho = 0.005; lambda min 0.0046 / 1se 0.0370; CV loss null-pen 0.9383 -> min 0.8019; path sizes [27 25 20 18 14 12 8 8 5 4 1 1]; all converged: TRUE (137 s)
+Kept of 37: GEE |z|>1.96 ind 15 / exch 16; PGEE(min) ind 27 / exch 24; PGEE(1se) ind 8 / exch 8; stable (>=0.8) ind 7 / exch 7; LASSO min 33 / 1se 11
+           term gee_exc gee_z_exc pgee_1se_ind pgee_1se_exc pgee_z_exc stab_ind stab_exc lasso_1se
+         <char>   <num>     <num>        <num>        <num>      <num>    <num>    <num>     <num>
+ 1:    dropback   0.375    41.038        0.375        0.377     41.687     1.00     1.00     0.337
+ 2:   f_shotgun   0.119    13.829        0.136        0.138     21.258     1.00     1.00     0.071
+ 3:      d10_15   0.205    17.127        0.114        0.113     13.852     1.00     1.00     0.091
+ 4:     f_empty   0.079     5.469        0.094        0.097     19.910     1.00     1.00     0.041
+ 5:     rushers   0.098    16.412        0.087        0.087     16.426     1.00     1.00     0.074
+ 6:       down3   0.052     4.983        0.026        0.026      8.805     0.98     1.00     0.046
+ 7:          ep  -0.084    -3.689       -0.007       -0.006     -6.190     0.94     0.92    -0.014
+ 8:          s0   0.018     1.848        0.007        0.007      4.400     0.72     0.74     0.007
+ 9:     two_min   0.013     2.737        0.000        0.000      5.028     0.04     0.18     0.006
+10:    f_pistol   0.020     3.521        0.000        0.000      2.377     0.00     0.02     0.000
+11:         d05   0.088     5.225        0.000        0.000      1.648     0.00     0.00     0.000
+12:      d05_10  -0.185   -10.641        0.000        0.000     -3.025     0.00     0.00     0.000
+13:    max_a_1s   0.024     3.832        0.000        0.000      1.067     0.00     0.00     0.000
+14: yds_to_goal  -0.063    -3.088        0.000        0.000      2.096     0.02     0.00     0.000
+15:    win_prob  -0.012    -0.924        0.000        0.000     -3.217     0.18     0.00    -0.004
+16:     f_iform  -0.006    -0.886        0.000        0.000     -3.262     0.06     0.00    -0.005

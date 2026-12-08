@@ -1,0 +1,71 @@
+group,outcome,term,Estimate,t value
+DL,get-off (provided),combine_weight,0.171878967813707,5.49789232303994
+DL,get-off (provided),combine_height,-0.0151008855091332,-0.479571361759972
+DL,get-off (provided),log_pick,0.0689423237365622,1.92766939945061
+DL,get-off (provided),undrafted,-0.0109137061626358,-0.306339418963243
+DL,time to 1 yd,combine_weight,0.175028459901798,5.08422752509365
+DL,time to 1 yd,combine_height,-0.0291568996006977,-0.840881853621385
+DL,time to 1 yd,log_pick,0.0742722286143603,1.88588803252165
+DL,time to 1 yd,undrafted,0.0079541497640829,0.202752960594959
+DL,distance at 1.0 s,combine_weight,-0.184667833851999,-6.11947946279999
+DL,distance at 1.0 s,combine_height,0.0138215894920426,0.45473517530524
+DL,distance at 1.0 s,log_pick,-0.0868941119274939,-2.51702030223546
+DL,distance at 1.0 s,undrafted,-0.0025010893342162,-0.0727293264259077
+DL,speed at 1.0 s,combine_weight,-0.20326345914033,-7.25892460346841
+DL,speed at 1.0 s,combine_height,0.00138983355890017,0.0492780030688421
+DL,speed at 1.0 s,log_pick,-0.0438028651564655,-1.36737814754153
+DL,speed at 1.0 s,undrafted,-0.0362136302680848,-1.13485969255318
+DL,"max speed, first 2 s",combine_weight,-0.221517891985928,-7.39320420326679
+DL,"max speed, first 2 s",combine_height,0.0104774834556228,0.347182805693137
+DL,"max speed, first 2 s",log_pick,-0.0355711303145834,-1.03775467941372
+DL,"max speed, first 2 s",undrafted,-0.0265510473317663,-0.777611515471755
+DL,"max accel, first 1 s",combine_weight,-0.222855969780539,-3.42037913143046
+DL,"max accel, first 1 s",combine_height,0.0172304621464149,0.262557382834007
+DL,"max accel, first 1 s",log_pick,-0.0886516061113834,-1.18935013667338
+DL,"max accel, first 1 s",undrafted,-0.0544948940245725,-0.733943996958288
+WR,separation (provided),combine_weight,-0.0455672765219888,-2.02886867183652
+WR,separation (provided),combine_height,-0.0253487845041769,-1.13071714256544
+WR,separation (provided),log_pick,0.00840593659746386,0.536399049653567
+WR,separation (provided),undrafted,0.00290638164742107,0.187612696654119
+WR,distance at 1.0 s (release),combine_weight,-0.0377260976994422,-0.678490590905174
+WR,distance at 1.0 s (release),combine_height,-0.111440903948188,-2.00790214515863
+WR,distance at 1.0 s (release),log_pick,0.0144305791641004,0.371951857443804
+WR,distance at 1.0 s (release),undrafted,-0.0486779928162266,-1.26923875983233
+WR,"max speed, first 2 s",combine_weight,-0.122633024671873,-3.8751169345569
+WR,"max speed, first 2 s",combine_height,0.0380389224438707,1.20420811987518
+WR,"max speed, first 2 s",log_pick,-0.00103896273061558,-0.0470520301939974
+WR,"max speed, first 2 s",undrafted,-0.0314467847785605,-1.44066279292064
+WR,"max speed, all routes",combine_weight,-0.139238657701727,-4.22231941507602
+WR,"max speed, all routes",combine_height,0.0586169003140782,1.78077921749436
+WR,"max speed, all routes",log_pick,0.00419521020306087,0.182324910263364
+WR,"max speed, all routes",undrafted,-0.037375595787585,-1.64319119884446
+WR,"max speed, GO routes",combine_weight,-0.136366347899988,-2.34830963362721
+WR,"max speed, GO routes",combine_height,0.0889700536550759,1.53603136807507
+WR,"max speed, GO routes",log_pick,-0.00611231935735785,-0.139215489581586
+WR,"max speed, GO routes",undrafted,0.0294314700504423,0.67599831080742
+DB,cushion (provided),combine_weight,0.0783918229673152,1.56500721153025
+DB,cushion (provided),combine_height,-0.0330853230518123,-0.665199010383895
+DB,cushion (provided),log_pick,0.0382325910120564,0.759646238530489
+DB,cushion (provided),undrafted,0.0372050538941943,0.733333512601902
+DB,"cushion, man assignment",combine_weight,0.186639454810221,2.2926921891975
+DB,"cushion, man assignment",combine_height,-0.173852526160071,-2.13301767934216
+DB,"cushion, man assignment",log_pick,0.077142273539007,1.21892145722004
+DB,max speed in play,combine_weight,-0.0364183019662945,-2.22913267357255
+DB,max speed in play,combine_height,0.0272636974185074,1.69150813793083
+DB,max speed in play,log_pick,0.0101821154046132,0.612378822210756
+DB,max speed in play,undrafted,-0.0253758444570414,-1.54443508881963
+DB,max speed after throw,combine_weight,-0.0257102975953471,-1.5651773864148
+DB,max speed after throw,combine_height,0.0165043793655026,1.02088640920608
+DB,max speed after throw,log_pick,0.0154229676647431,0.923176294702748
+DB,max speed after throw,undrafted,-0.0272837939884018,-1.66119587183496
+DB,"max speed, man assignment",combine_weight,-0.0606652588996572,-2.40540242531403
+DB,"max speed, man assignment",combine_height,0.0308611360093636,1.22192702357746
+DB,"max speed, man assignment",log_pick,0.000425247013225578,0.0208325998423109
+OL,distance at 1.0 s (pass set),combine_weight,-0.0145115949568123,-0.646544078320393
+OL,distance at 1.0 s (pass set),combine_height,-0.00118344267649296,-0.0525709745205293
+OL,distance at 1.0 s (pass set),log_pick,0.00789522185092448,0.355350907296828
+OL,distance at 1.0 s (pass set),undrafted,0.00596810566940858,0.274482517225082
+OL,peak pressure prob allowed,combine_weight,-0.0148168864871862,-1.03470190036744
+OL,peak pressure prob allowed,combine_height,-0.0058405248245758,-0.40665487036258
+OL,peak pressure prob allowed,log_pick,0.0251709892194505,1.77569624769001
+OL,peak pressure prob allowed,undrafted,-0.0125383577701018,-0.903845383893839
