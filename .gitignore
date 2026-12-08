@@ -11,3 +11,8 @@ nfl-big-data-bowl-2027/
 
 output/*.csv
 output/*.rds
+
+# web
+RESULTS_files
+.html
+README_files
