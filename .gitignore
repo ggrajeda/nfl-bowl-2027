@@ -14,5 +14,5 @@ output/*.rds
 
 # web
 RESULTS_files
-.html
+*.html
 README_files
