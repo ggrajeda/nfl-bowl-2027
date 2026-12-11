@@ -1,0 +1,2 @@
+glmnet not installed: skipping LASSO (install.packages("glmnet") to include it)
+12 settings x 100 reps = 1200 jobs on 7 cores

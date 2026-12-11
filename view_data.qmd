@@ -1,0 +1,143 @@
+
+```{r}
+sets <- readRDS("output/playlevel_sets.rds")
+names(sets)              # the four datasets
+
+d_3 <- sets[[3]]$d         # receivers
+dim(d_3)                   # rows = plays, columns = variables
+View(d_3)                  # spreadsheet view in RStudio
+table(d_3$id)              # plays per player
+
+# Rscript analysis/explore_pgee_full.R 3
+# to run the pgee_full analysis on setting 3 (receivers)
+```
+
+## Reproducing Wang, Zhou and Qu (2012), Example 1
+
+This section reruns the paper's first simulation (Section 5, Tables 1 and 2) with our own
+implementation of PGEE in `analysis/pgee_v2.R`.
+
+**Using functions from another R file.** `source("analysis/pgee_v2.R")` runs that file from top
+to bottom. The file only *defines* functions (`pgee_v2`, `cv_pgee_v2`, ...), so after sourcing,
+those functions exist in your session and can be called as if you had written them here. The path
+is relative to the working directory, which for this document is the project folder.
+
+**Paper's design.** $n = 200$ clusters of size $m = 4$, $p = 200$ covariates,
+$Y_{ij} = X_{ij}^\top\beta + \varepsilon_{ij}$ with $\beta = (2, 3, 1.5, 2, 0, \dots, 0)$ and no intercept.
+$x_{ij,1} \sim$ Bernoulli(0.5); $x_{ij,2}, \dots, x_{ij,200}$ multivariate normal with mean 0 and
+AR(1) covariance (variance 1, correlation 0.5). Errors $(\varepsilon_{i1},\dots,\varepsilon_{i4})$ multivariate normal
+with variance 1 and exchangeable correlation $\rho \in \{0.5, 0.8\}$. 100 data sets; GEE, oracle GEE (only the four true
+covariates) and PGEE, each with independence, exchangeable and AR(1) working correlation; 30 iterations;
+$\lambda$ by 4-fold CV; coefficients below $10^{-3}$ set to zero.
+
+**What we cannot match.** The paper does not report its $\lambda$ grid or random seeds, so our numbers
+should agree with Tables 1 and 2 only up to Monte Carlo error.
+
+```{r}
+#| label: ex1-setup
+source("analysis/pgee_v2.R")           # defines pgee_v2(), cv_pgee_v2(), ...
+
+REPS    <- 5      # the paper uses 100. One replication takes ~1.5 minutes, so 100 reps x 2 rhos is ~5 hours:
+                  # use a small number here, and run the full version on the cluster.
+RHOS    <- c(0.5, 0.8)
+CORSTRS <- c("independence", "exchangeable", "ar1")
+LAMBDAS <- exp(seq(log(0.05), log(1.5), length.out = 8))    # CV grid (not reported in the paper)
+
+n <- 200; m <- 4; p <- 200
+beta_true <- c(2, 3, 1.5, 2, rep(0, p - 4))
+active    <- which(beta_true != 0)
+
+# One simulated data set from the paper's Example 1.
+generate_example1 <- function(rho) {
+  N  <- n * m
+  id <- rep(1:n, each = m)
+  Sigma <- 0.5^abs(outer(1:(p - 1), 1:(p - 1), "-"))                       # AR(1), correlation 0.5
+  X <- cbind(rbinom(N, 1, 0.5),                                             # x_1 ~ Bernoulli(0.5)
+             matrix(rnorm(N * (p - 1)), N) %*% chol(Sigma))                 # x_2..x_200 ~ N(0, Sigma)
+  colnames(X) <- paste0("x", 1:p)
+  # exchangeable errors with variance 1: shared part sqrt(rho) per cluster + own part sqrt(1 - rho)
+  errors <- sqrt(rho) * rnorm(n)[id] + sqrt(1 - rho) * rnorm(N)
+  list(X = X, y = drop(X %*% beta_true) + errors, id = id)
+}
+
+# The paper's model-selection summaries for one estimate b:
+# U = misses at least one true covariate; O = keeps all true covariates plus at least one extra;
+# EXACT = keeps exactly the true covariates; TP / FP = number of true / false covariates kept.
+selection_summary <- function(b) {
+  kept <- b != 0
+  tp <- sum(kept[active]); fp <- sum(kept[-active])
+  c(MSE = sum((b - beta_true)^2),
+    U = tp < length(active), O = tp == length(active) && fp > 0,
+    EXACT = tp == length(active) && fp == 0, TP = tp, FP = fp)
+}
+
+# Everything the paper computes on one data set.
+one_replication <- function(rho) {
+  d <- generate_example1(rho)
+  table1 <- list(); table2 <- list()
+  for (cs in CORSTRS) {
+    # Unpenalized GEE (lambda = 0) on all 200 covariates
+    gee <- pgee_v2(d$X, d$y, d$id, corstr = cs, lambda = 0, intercept = FALSE)
+    table1[[paste("GEE", cs)]] <- selection_summary(gee$coefficients)
+
+    # Oracle GEE: only the four true covariates
+    oracle <- pgee_v2(d$X[, active], d$y, d$id, corstr = cs, lambda = 0, intercept = FALSE)
+    b <- rep(0, p); b[active] <- oracle$coefficients
+    table1[[paste("Oracle", cs)]] <- c(MSE = sum((b - beta_true)^2), U = NA, O = NA, EXACT = NA, TP = NA, FP = NA)
+
+    # PGEE with lambda chosen by 4-fold CV (paper: minimum CV error)
+    cv   <- cv_pgee_v2(d$X, d$y, d$id, lambdas = LAMBDAS, K = 4, corstr = cs, intercept = FALSE)
+    pgee <- pgee_v2(d$X, d$y, d$id, corstr = cs, lambda = cv$lambda_best, intercept = FALSE)
+    table1[[paste("PGEE", cs)]] <- selection_summary(pgee$coefficients)
+    table2[[cs]] <- data.frame(corstr = cs, coef = paste0("beta", active), truth = beta_true[active],
+                               estimate = pgee$coefficients[active], se = pgee$se[active])
+  }
+  list(table1 = do.call(rbind, table1), table2 = do.call(rbind, table2))
+}
+```
+
+Run the simulation. `cache: true` stores the result, so re-rendering the document does not rerun it
+unless this chunk changes.
+
+```{r}
+#| label: ex1-run
+#| cache: true
+set.seed(2012)
+start <- Sys.time()
+results <- list()
+for (rho in RHOS) {
+  results[[paste0("rho = ", rho)]] <- lapply(1:REPS, function(r) one_replication(rho))
+}
+Sys.time() - start
+```
+
+**Table 1 analogue.** Average over replications of MSE, U, O, EXACT, TP and FP.
+
+```{r}
+#| label: ex1-table1
+for (setting in names(results)) {
+  cat("\n", setting, "\n")
+  # stack the per-replication tables into an array (method x measure x replication) and average
+  stacked <- simplify2array(lapply(results[[setting]], function(r) r$table1))
+  print(round(apply(stacked, c(1, 2), mean), 3))
+}
+```
+
+**Table 2 analogue (PGEE).** |Bias|; SD1 = average sandwich standard error; SD2 = standard deviation of
+the estimates across replications; CP = coverage (%) of the 95% interval estimate $\pm 1.96 \times$ SE.
+
+```{r}
+#| label: ex1-table2
+for (setting in names(results)) {
+  cat("\n", setting, "\n")
+  est <- do.call(rbind, lapply(results[[setting]], function(r) r$table2))
+  groups <- split(est, list(est$corstr, est$coef))
+  table2 <- do.call(rbind, lapply(groups, function(g) data.frame(
+    corstr = g$corstr[1], coef = g$coef[1],
+    Bias = abs(mean(g$estimate - g$truth)),
+    SD1  = mean(g$se, na.rm = TRUE),
+    SD2  = sd(g$estimate),
+    CP   = 100 * mean(abs(g$estimate - g$truth) <= 1.96 * g$se, na.rm = TRUE))))
+  print(table2[order(table2$corstr, table2$coef), ], row.names = FALSE, digits = 3)
+}
+```

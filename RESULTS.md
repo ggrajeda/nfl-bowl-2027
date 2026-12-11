@@ -73,3 +73,4 @@ Taken together, settings 1 and 4 suggest that the 1.0–1.5 s window after the p
 - **Within-player correlation is small** (estimated exchangeable correlation 0.001–0.03), so the working correlation changes little except for player-level covariates.
 - **These are associations.** Some covariates, such as how long the quarterback holds the ball, are partly consequences of the outcome.
 - **No simulation yet.** Selection accuracy on this design (few clusters, very large and unequal cluster sizes) has not been checked against known truth.
+

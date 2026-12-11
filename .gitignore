@@ -16,3 +16,6 @@ output/*.rds
 RESULTS_files
 *.html
 README_files
+.pdf
+.qmd
+.log
