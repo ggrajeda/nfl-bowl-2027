@@ -19,3 +19,6 @@ README_files
 .pdf
 .qmd
 .log
+# cluster simulation outputs and SLURM logs
+output/sim_wang/
+logs/
