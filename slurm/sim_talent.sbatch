@@ -1,6 +1,6 @@
 #!/bin/bash
 # SLURM job array for the latent-talent (informative cluster size) simulation.
-# 400 tasks = 4 scenarios x 100 replications; each task takes roughly 5 minutes on one core.
+# 400 tasks = 4 scenarios x 100 replications; each task takes a few minutes on one core.
 #
 # Needs output/playlevel_sets.rds on the cluster (it is not in git). From your laptop:
 #   scp output/playlevel_sets.rds <user>@login.rc.fas.harvard.edu:<path>/nfl-bowl-2027/output/
