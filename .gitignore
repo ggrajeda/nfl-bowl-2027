@@ -21,4 +21,5 @@ README_files
 .log
 # cluster simulation outputs and SLURM logs
 output/sim_wang/
+output/sim_talent/
 logs/
