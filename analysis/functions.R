@@ -160,7 +160,7 @@ pgee_v2 <- function(X, y, id, family = "gaussian", corstr = "independence", lamb
   converged <- change < tol
 
   # Coefficients below the cut-off are considered zero (Section 5).
-  beta[penalized & abs(beta) < zero_cut] <- 0
+  if (lambda > 0) beta[penalized & abs(beta) < zero_cut] <- 0     # not for plain GEE (lambda = 0)
   names(beta) <- colnames(X)
   selected <- beta != 0
 
