@@ -1,23 +1,23 @@
 
 ```{r}
-sets <- readRDS("output/playlevel_sets.rds")
-names(sets)              # the four datasets
+sets <- readRDS("output/analysis_sets.rds")
+names(sets)              # pass_rush, receivers
 
-d_3 <- sets[[3]]$d         # receivers
+d_3 <- sets$receivers$d    # receivers
 dim(d_3)                   # rows = plays, columns = variables
 View(d_3)                  # spreadsheet view in RStudio
 table(d_3$id)              # plays per player
 
-# Rscript analysis/explore_pgee_full.R 3
-# to run the pgee_full analysis on setting 3 (receivers)
+# Rscript analysis/run.R receivers
+# to run the full analysis on the receivers
 ```
 
 ## Reproducing Wang, Zhou and Qu (2012), Example 1
 
 This section reruns the paper's first simulation (Section 5, Tables 1 and 2) with our own
-implementation of PGEE in `analysis/pgee_v2.R`.
+implementation of PGEE in `analysis/functions.R`.
 
-**Using functions from another R file.** `source("analysis/pgee_v2.R")` runs that file from top
+**Using functions from another R file.** `source("analysis/functions.R")` runs that file from top
 to bottom. The file only *defines* functions (`pgee_v2`, `cv_pgee_v2`, ...), so after sourcing,
 those functions exist in your session and can be called as if you had written them here. The path
 is relative to the working directory, which for this document is the project folder.
@@ -37,8 +37,8 @@ should agree with Tables 1 and 2 only up to Monte Carlo error.
 #| label: ex1-setup
 # Settings (RHOS, CORSTRS, LAMBDAS, beta_true, ...) and functions (generate_example1,
 # selection_summary, one_replication, make_table1, make_table2) live in this file, so the
-# cluster scripts and this document use exactly the same code. It also sources pgee_v2.R.
-source("analysis/sim_wang_functions.R")
+# cluster scripts and this document use exactly the same code. It also sources functions.R.
+source("analysis/sim_wang.R")
 
 REPS <- 5   # the paper uses 100 (~5 hours on one core): run the full version on the cluster,
             # see slurm/sim_wang.sbatch, and load its results in the last section below.
@@ -82,7 +82,7 @@ for (setting in names(results)) {
 
 ### Results from the cluster
 
-After the cluster run (`sbatch slurm/sim_wang.sbatch`, then `Rscript analysis/sim_wang_collect.R`),
+After the cluster run (`sbatch slurm/sim_wang.sbatch`, then `Rscript analysis/sim_wang.R collect`),
 copy `output/sim_wang_table1.csv` and `output/sim_wang_table2.csv` back to this computer and read them here.
 
 ```{r}
@@ -92,4 +92,101 @@ table1 <- read.csv("output/sim_wang_table1.csv")
 table2 <- read.csv("output/sim_wang_table2.csv")
 table1
 table2
+```
+
+
+
+```{r}
+sets <- readRDS("output/analysis_sets.rds")
+names(sets)                    # pass_rush, receivers
+wr <- sets$receivers$d              # receiver data frame: nfl_id, game_id, play_id, y, slot, covariates…, id
+#dim(wr)                        # about 31,801 rows (plays) × columns
+#head(wr)
+#View(wr)
+length(unique(wr$id))          # number of receivers (clusters)
+```
+
+
+## PGEE (pgee_v2) on the receiver data
+
+**Data.** `output/wr_unstandardized.csv`: the 31,801 plays of the 85 receivers in the analysis
+set, in original units (separation in yards, indicators 0/1). Each receiver is a cluster.
+
+**Standardizing.** The penalty treats every $|\beta_j|$ the same, which is only fair if the covariates
+are on the same scale, so we standardize every covariate (and the outcome, as in the exploratory
+analysis). Afterwards we convert the kept coefficients back to yards.
+
+```{r}
+#| label: wr-data
+source("analysis/functions.R")
+
+wr_raw <- read.csv("output/wr_unstandardized.csv")
+covs   <- setdiff(names(wr_raw), c("nfl_id", "game_id", "play_id", "sep", "route_ran"))
+
+X  <- scale(as.matrix(wr_raw[, covs]))       # every covariate: mean 0, SD 1
+y  <- as.numeric(scale(wr_raw$sep))          # separation in SD units
+id <- wr_raw$nfl_id                          # cluster = receiver
+
+dim(X)                                       # plays x covariates
+length(unique(id))                           # receivers
+```
+
+**Choosing $\lambda$.** 4-fold CV over receivers (whole receivers held out), exchangeable working
+correlation, `slot` unpenalized (it is a design variable, not a candidate). In the paper the penalty is
+multiplied by the number of clusters $n = 85$, while the estimating equations sum over all 31,801
+plays, so the relevant $\lambda$ values are large (roughly 2 to 60). This takes about 10 minutes;
+`cache: true` stores the result.
+
+```{r}
+#| label: wr-cv
+#| cache: true
+set.seed(245)
+lambdas <- exp(seq(log(2), log(60), length.out = 8))
+start <- Sys.time()
+cv_wr <- cv_pgee_v2(X, y, id, lambdas = lambdas, K = 4,
+                    corstr = "exchangeable", unpenalized = "slot")
+Sys.time() - start
+
+data.frame(lambda = round(cv_wr$lambdas, 2), cv_error = round(cv_wr$cv_error, 4),
+           cv_se = round(cv_wr$cv_se, 4))
+c(lambda_best = cv_wr$lambda_best, lambda_1se = cv_wr$lambda_1se)
+```
+
+**Final fits** on all receivers at the CV minimum and at the 1-SE $\lambda$. The receiver clusters
+are large (up to 1,287 plays), so 30 iterations from $\beta = 0$ are not always enough to converge;
+we use 100.
+
+```{r}
+#| label: wr-fit
+#| cache: true
+fit_min <- pgee_v2(X, y, id, corstr = "exchangeable", unpenalized = "slot",
+                   lambda = cv_wr$lambda_best, iterations = 100)
+fit_1se <- pgee_v2(X, y, id, corstr = "exchangeable", unpenalized = "slot",
+                   lambda = cv_wr$lambda_1se, iterations = 100)
+c(converged_min = fit_min$converged, converged_1se = fit_1se$converged, tau = fit_1se$tau)
+```
+
+**Kept covariates.** `beta_std` is in SD of separation per SD of the covariate. `yards` converts back:
+yards of separation per one unit of the covariate (for an indicator: 1 vs 0, e.g. a GO route
+versus a flat/screen).
+
+```{r}
+#| label: wr-table
+kept_table <- function(fit) {
+  b  <- fit$coefficients[fit$selected][-1]                 # drop the intercept
+  se <- fit$se[names(b)]
+  sd_x <- attr(X, "scaled:scale")[names(b)]
+  out <- data.frame(beta_std = round(b, 3), se = round(se, 3), z = round(b / se, 1),
+                    yards = round(b * sd(wr_raw$sep) / sd_x, 3))
+  out[order(-abs(out$beta_std)), ]
+}
+kept_table(fit_min)
+kept_table(fit_1se)
+```
+
+
+
+
+```{r}
+
 ```

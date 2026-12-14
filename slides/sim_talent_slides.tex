@@ -1,0 +1,185 @@
+% ===========================================================================
+%  05  SIMULATION: INFORMATIVE CLUSTER SIZE (LATENT TALENT)
+%  Drop-in replacement for all of section 05 in pgee_nfl.tex.
+%  Design: analysis/sim_talent_functions.R (Gaussian outcome, simulated covariates,
+%  real receiver cluster sizes). Result tables marked TODO: fill in from
+%  output/sim_talent_summary.csv after the cluster run.
+% ===========================================================================
+
+\sectionslide{gsGreen}{05}{Informative cluster size}{A simulation with latent talent}
+
+\begin{frame}{Better players play more}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item Cluster size $m_i$ depends on the player's latent talent $t_i$
+    \item Ordinary GEE counts every \emph{play} once, so talented players dominate
+    \item The working correlation now changes the \emph{target}, not only the efficiency
+  \end{itemize}
+  \slidenote{Hoffman, Sen and Weinberg (2001); Williamson, Datta and Satten (2003)}
+\end{frame}
+
+\begin{frame}{Which estimand?}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \textbf{Independence}: each play counts once (average play)
+      \[ \textstyle\sum_{i}\sum_{j=1}^{m_i} x_{ij}\,(y_{ij}-\mu_{ij}) = 0 \]
+    \item \textbf{Cluster-weighted}: each player counts once (average player)
+      \[ \textstyle\sum_{i}\frac{1}{m_i}\sum_{j=1}^{m_i} x_{ij}\,(y_{ij}-\mu_{ij}) = 0 \]
+    \item \textbf{Exchangeable}: weights depend on the estimated correlation
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Simulation: latent talent}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.6em}
+        \item Shaped like the receiver data: 85 players, 51 candidates, real cluster sizes
+        \item Each player has a latent talent $t_i \sim N(0,1)$
+        \item Talent drives three things at once
+      \end{itemize}
+    \end{column}\hfill
+    \begin{column}{0.46\textwidth}
+      \centering
+      \begin{tikzpicture}[every node/.style={font=\small}, >=stealth]
+        \node[draw=gsGreen, line width=1.2pt, rounded corners, minimum width=2.2cm, minimum height=0.9cm]
+          (t) at (0,0) {Talent $t_i$};
+        \node[align=left, anchor=west] (a) at (1.9, 1.3)  {Outcome level};
+        \node[align=left, anchor=west] (b) at (1.9, 0)    {Effect of $x_1$ and $x_4$};
+        \node[align=left, anchor=west] (c) at (1.9,-1.3)  {Number of plays $m_i$};
+        \draw[->, line width=0.9pt, gsGreen] (t.east) -- (a.west);
+        \draw[->, line width=0.9pt, gsGreen] (t.east) -- (b.west);
+        \draw[->, line width=0.9pt, gsGreen] (t.east) -- (c.west);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Step 1: Better players play more}
+  \begin{columns}[t,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.5em}
+        \item $u_i = \Phi(t_i)$, the talent percentile
+        \item $q_i \sim \text{Beta}\big(\kappa u_i,\ \kappa(1-u_i)\big)$, so $E(q_i) = u_i$
+        \item $m_i$ = the $q_i$-th quantile of the 85 real cluster sizes (50 to 1{,}287 plays)
+        \item $\kappa$ sets how tightly playing time follows talent
+      \end{itemize}
+    \end{column}\hfill
+    \begin{column}{0.45\textwidth}
+      \centering
+      \begin{tabular}{lc}
+        \toprule
+        Scenario & Corr$(t_i, m_i)$ \\
+        \midrule
+        Control (uniform $q_i$) & 0.00 \\
+        $\kappa = 2$            & 0.78 \\
+        $\kappa = 10$           & 0.92 \\
+        $\kappa = 50$           & 0.98 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \slidenote{Spearman correlation, averaged over 100 simulated data sets.} % TODO: update from new run
+\end{frame}
+
+\begin{frame}{Step 2: Covariates and outcome}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{Covariates}: $x_{ij} \sim N(0, \Sigma)$, $\Sigma_{jk} = 0.5^{|j-k|}$, $p = 51$, new draw every play
+    \item \textbf{Outcome}: continuous, like separation
+      \[
+        Y_{ij} = \underbrace{0.4\,x_{ij1} + 0.3\,x_{ij2} + 0.2\,x_{ij3}}_{\text{every player}}
+        + 0.5\,t_i + \underbrace{t_i\,(0.2\,x_{ij1} + 0.3\,x_{ij4})}_{\text{depends on talent}}
+        + \varepsilon_{ij}
+      \]
+    \item Player's slope on $x_1$: $0.4 + 0.2\,t_i$; on $x_4$: $0.3\,t_i$
+      \begin{itemize}
+        \item $x_4$ helps talented players, hurts weak ones, does nothing on average
+      \end{itemize}
+    \item Other 47 candidates: no effect
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Step 3: Two different truths}
+  \begin{itemize}
+    \item Average talent over players: 0. Average talent over \emph{plays}:
+      \[ \bar t_{\text{play}} = \textstyle\sum_i m_i t_i \big/ \sum_i m_i > 0 \]
+  \end{itemize}
+  \begin{center}
+  \begin{tabular}{lccc}
+    \toprule
+    Target & & $x_1$ & $x_4$ \\
+    \midrule
+    \textbf{Average player} & & $0.40$ & $0.00$ \\
+    Average play: control & $\bar t_{\text{play}} = 0.00$ & $0.40$ & $0.00$ \\
+    Average play: $\kappa = 10$ & $\bar t_{\text{play}} = 0.76$ & $0.55$ & $0.23$ \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vskip 0.3em
+  \begin{itemize}
+    \item $x_4$ is \textbf{noise for the average player}, a real effect for the average play
+    \item We compare every method against the average-player truth
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Step 4: Methods compared}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item 4 scenarios $\times$ 100 data sets, run as a job array on the cluster
+    \item Three estimating equations
+      \begin{itemize}
+        \item Independence, exchangeable, cluster-weighted ($1/m_i$, independence)
+      \end{itemize}
+    \item Each fit three ways
+      \begin{itemize}
+        \item GEE ($\lambda = 0$); PGEE at the CV minimum; PGEE with the one-SE rule
+        \item 4-fold CV holding out players; SCAD with $a = 3.7$
+      \end{itemize}
+    \item \textbf{Metrics}: bias and 95\% coverage; how often $x_4$ is selected; true and false positives
+  \end{itemize}
+\end{frame}
+
+% --------------------------------------------------------------------------
+%  Results: TODO fill in from output/sim_talent_summary.csv
+%  (rows: scenario = "kappa = 10"; x1_bias, x1_cover, x4_bias, x4_selected, TP, FP)
+% --------------------------------------------------------------------------
+
+\begin{frame}{Bias against the average player}
+  \begin{center}
+  \begin{tabular}{lccc}
+    \toprule
+    GEE, $\kappa = 10$ & $x_1$ bias & $x_1$ coverage & $x_4$ bias \\
+    \midrule
+    Independence     & -- & -- & -- \\ % TODO
+    Exchangeable     & -- & -- & -- \\ % TODO
+    Cluster-weighted & -- & -- & -- \\ % TODO
+    \midrule
+    \multicolumn{4}{l}{\small Control: biases --, coverage --} \\ % TODO
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vskip 0.4em
+  \begin{itemize}
+    \item Independence estimates the \emph{average play} ($x_1 = 0.55$, $x_4 = 0.23$) % TODO: check
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Selection follows the target}
+  \begin{center}
+  \begin{tabular}{lccc}
+    \toprule
+    PGEE (CV minimum) & \multicolumn{2}{c}{$x_4$ selected} & True effects kept \\
+     & Control & $\kappa = 10$ & ($\kappa = 10$, of 3) \\
+    \midrule
+    Independence     & -- & -- & -- \\ % TODO
+    Exchangeable     & -- & -- & -- \\ % TODO
+    Cluster-weighted & -- & -- & -- \\ % TODO
+    \bottomrule
+  \end{tabular}
+  \end{center}
+\end{frame}
+
+\begin{frame}{What the simulation shows}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item When better players play more, ordinary GEE and PGEE describe the \textbf{better players}
+    \item Cluster weighting recovers the average player, for estimates \emph{and} selection
+    \item Takeaway on exchangeable % TODO
+    \item For the NFL analyses: selected covariates describe plays, dominated by players with many snaps
+  \end{itemize}
+\end{frame}

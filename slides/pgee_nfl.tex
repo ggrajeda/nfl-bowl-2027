@@ -1,0 +1,680 @@
+% ============================================================================
+%  Penalized GEE for High-Dimensional Sensor-Tracked Movement Data
+%  Skeleton deck (gslides theme). Compile with:  pdflatex pgee_nfl.tex
+%  Needs gslides.sty and figures/ in the same folder.
+%
+%  Some figures in figures/ are still MOCKS made by make_figures.py with invented
+%  numbers (marked \mock). Slides marked  % TODO  need real content.
+%
+%  Section colours:  01 Big Data Bowl  gsBlue
+%                    02 PGEE            gsPurple
+%                    03 Simulation      gsGreen
+%                    04 Pass-rush       gsRed
+%                    05 Separation      gsOrange
+% ============================================================================
+\documentclass[aspectratio=169,12pt,t]{beamer}
+\usepackage{gslides}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage[normalem]{ulem}
+\usepackage{graphicx}
+
+\showslidenumbers
+
+\newcommand{\mock}{\slidenote{Mock figure: replace with real output}}
+\DeclareMathOperator{\sgn}{sign}
+
+% Checkbox bullets for the "Which one?" reveal (red matches the R figures)
+\definecolor{figRed}{HTML}{D93025}
+\newcommand{\checkbox}{\tikz[baseline=0pt]\draw[gsGray,line width=0.7pt] (0,-0.05em) rectangle (0.8em,0.75em);}
+\newcommand{\checkboxticked}{\tikz[baseline=0pt]{%
+  \draw[figRed,line width=0.7pt] (0,-0.05em) rectangle (0.8em,0.75em);
+  \draw[figRed,line width=1.6pt,line cap=round,line join=round] (0.15em,0.35em) -- (0.38em,0.1em) -- (0.95em,0.95em);}}
+
+
+\title{Penalized GEE for High-Dimensional\\Sensor-Tracked Movement Data}
+\author{\textcolor{black!70}{Gabe Grajeda and Ethan Lee}}
+\date{}
+
+\begin{document}
+
+% --- Title ------------------------------------------------------------------
+{
+\sectioncolor{gsGray}
+\hideslidenumbers
+\begin{frame}
+  \titlepage
+\end{frame}
+}
+
+% --- Outline ----------------------------------------------------------------
+\sectioncolor{gsGray}
+\begin{frame}{Outline}
+  \vskip 0.6em
+  \agendaitem{gsBlue}{NFL Big Data Bowl}
+  \agendaitem{gsPurple}{Penalized GEE}
+  \agendaitem{gsGreen}{Simulation: Informative Cluster Size}
+  \agendaitem{gsRed}{Example 1: Pass-Rush Pressure}
+  \agendaitem{gsOrange}{Example 2: Receiver Separation}
+\end{frame}
+
+% ===========================================================================
+%  01  THE NFL BIG DATA BOWL
+% ===========================================================================
+
+\sectionslide{gsBlue}{01}{NFL Big Data Bowl}{}
+
+\begin{frame}{Quick Intro to Football}
+  \begin{imageright}[0.47]{figures/field.pdf}
+    \begin{itemize}\setlength{\itemsep}{1em}
+    \item \textbf{Two sides}: Offense and defense
+      \item \textbf{Downs}: Offense has four attempts to gain 10 yards
+      \item \textbf{Passing plays}: Quarterback tries to throw before defenders reach him
+        \begin{itemize}
+          \item We will analyze passing plays
+        \end{itemize}
+    \end{itemize}
+  \end{imageright}
+\end{frame}
+
+\begin{frame}{Positions of Interest}
+  \begin{columns}[t,onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      {\large\bfseries Defensive Linemen}\par\vskip 0.2em
+      \begin{itemize}
+        \item \textbf{Job}: Reach quarterback as quickly as possible
+        \item \textbf{Outcome}: \emph{Pressure} on play
+      \end{itemize}
+    \end{column}\hfill
+    \begin{column}{0.46\textwidth}
+      {\large\bfseries Wide Receivers (Offense)}\par\vskip 0.2em
+      \begin{itemize}
+        \item \textbf{Job}: Get open to catch ball
+        \item \textbf{Outcome}: \emph{Separation} from nearest defender
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% \begin{frame}{NFL Scouting Combine}
+%   \begin{imageright}[0.45]{figures/combine_speed.pdf}
+%     \begin{itemize}\setlength{\itemsep}{0.5em}
+%       \item Athletic tests before the draft
+%       \begin{itemize}
+%           \item Hello
+%       \end{itemize}
+%       \item \textbf{40-yard sprint}: Building speed
+%       \item \textbf{Short shuttle}: Stop and restart
+%       \item \textbf{Position drills}: First step
+%     \end{itemize}
+%   \end{imageright}
+% \end{frame}
+
+{
+\coverimage[]{figures/tracking.png}
+\hideslidenumbers
+\begin{frame}[plain]
+\end{frame}
+}
+
+\begin{frame}{Tracking Data}
+  \begin{itemize}
+    \item Sensors record every player's position 10 times per second
+      \begin{itemize}
+        \item Combine drills (2023--2025) and regular-season games
+      \end{itemize}
+    \item \textbf{Each player} is a cluster
+    \begin{itemize}
+        \item Passing plays are repeated measurements
+    \end{itemize}
+  \end{itemize}
+  \vskip 0.4em
+  \begin{center}
+  \begin{tabular}{lrrr}
+    \toprule
+    \textbf{Setting} & \textbf{Players} & \textbf{Plays} & \textbf{Candidates} \\
+    \midrule
+    Pass-rush pressure   & 76 & 25{,}645 & 41 \\
+    Receiver separation  & 85 & 31{,}801 & 51 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \slidenote{Cohort: Players with $\geq 50$ passing plays. Plays cancelled by penalty are dropped.}
+\end{frame}
+
+\begin{frame}{Applications to Public Health}
+  \begin{columns}[t,onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      {\large\bfseries NFL Data}\par\vskip 0.2em
+      \begin{itemize}
+        \item One Combine assessment per football player
+        \item Many in-game plays per player
+        \item Better players play more
+      \end{itemize}
+    \end{column}\hfill
+    \begin{column}{0.46\textwidth}
+      {\large\bfseries Wearables}\par\vskip 0.2em
+      \begin{itemize}
+        \item Gait/balance test at clinic visit
+        \item Months of wearable-sensor outcomes
+        \item Sicker people wear devices less, drop out sooner
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+%  02  PENALIZED GEE
+% ===========================================================================
+\sectionslide{gsPurple}{02}{Penalized GEE}{Variable selection with correlated repeated measurements}
+
+{\setlength{\leftmargini}{1em}
+\begin{frame}{Selection with Clustered Data}
+  \begin{columns}[t,onlytextwidth]
+    \begin{column}{0.30\textwidth}
+      {\large\bfseries GEE}\par\vskip 0.2em
+      {\color{gsLightGray}\rule{\linewidth}{2pt}}
+      \begin{itemize}
+        \item \textbf{Valid for clusters}
+        \item No selection
+        \item Unstable for $p \approx n$
+      \end{itemize}
+    \end{column}\hfill
+    \begin{column}{0.30\textwidth}
+      {\large\bfseries LASSO}\par\vskip 0.2em
+      {\color{gsLightGray}\rule{\linewidth}{2pt}}
+      \begin{itemize}
+        \item \textbf{Feature selection}
+        \item Treats plays as independent
+        \item Shrinks large effects
+      \end{itemize}
+    \end{column}\hfill
+    \begin{column}{0.30\textwidth}
+      {\large\bfseries PGEE}\par\vskip 0.2em
+      {\color{gstri}\rule{\linewidth}{2pt}}
+      \begin{itemize}
+        \item \textbf{Feature selection}
+        \item \textbf{Valid for clusters}
+        \item Nonconvex penalty
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+}
+
+\begin{frame}{Penalized Estimating Equations}
+  \begin{definition}[PGEE; Wang, Zhou and Qu, 2012]
+    Solve for $\beta \in \mathbb{R}^p$
+    \[
+      \sum_{i=1}^{n} D_i^\top V_i^{-1}\big(Y_i - \mu_i(\beta)\big)
+      \;-\; n\, q_\lambda(|\beta|) \circ \sgn(\beta) \;=\; 0, \\[-1ex]
+    \]
+    where $q_\lambda = p_\lambda'$ is the derivative of the penalty and
+    $V_i = A_i^{1/2} R(\alpha) A_i^{1/2}$.
+  \end{definition}
+    \slidenote{Fit by Newton-type iteration with local quadratic approximation.}
+\end{frame}
+
+\begin{frame}{SCAD Penalty}
+  \begin{imageright}[0.42]{figures/scad.pdf}
+    \begin{itemize}
+      \item Behaves like the LASSO near zero, so small coefficients are set to zero
+      \item Flattens out for $|\beta_k| > a\lambda$
+        \begin{itemize}
+          \item Large coefficients are left (nearly) unbiased
+        \end{itemize}
+      \item Nonconvex, so the solution path can be tricky to navigate % TODO
+    \end{itemize}
+  \end{imageright}
+\end{frame}
+
+\begin{frame}{Theoretical Results}
+  \begin{theorem}[Oracle property; Wang, Zhou and Qu, 2012]
+    \textnormal{Under regularity conditions, with $p_n$ allowed to grow with $n$, the following results hold even if
+    $R(\alpha)$ is misspecified:
+    \begin{itemize}
+      \item $\Pr(\hat\beta_{A^c} = 0) \to 1$ (correct selection)
+      \item $\hat\beta_A$ is asymptotically normal (as if $A$ were known)
+    \end{itemize}}
+  \end{theorem}
+  \slidenote{Asymptotics in $n$ clusters with bounded cluster size.}
+  % \slidenote{Our setting: few clusters (70--85) that are very large and unequal in size}
+\end{frame}
+
+\begin{frame}{Our Implementation}
+  \begin{itemize} \setlength{\itemsep}{1em}
+    \item \textbf{Solver}: Custom implementation of PGEE iteration
+      \begin{itemize}
+        \item Reproduces \texttt{PGEE} and \texttt{geepack} fits exactly
+        \item \texttt{PGEE} package too slow for clusters this large
+        \item \textit{Thank you, Claude!}
+      \end{itemize}
+    \item \textbf{Tuning}:
+    \begin{itemize}
+        \item 5-fold CV holding out players
+        \item One-SE rule for choosing penalty
+    \end{itemize}
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+%  03  SIMULATION: INFORMATIVE CLUSTER SIZE (LATENT TALENT)
+%  Design: analysis/sim_talent_functions.R. Results: output/sim_talent_summary.csv.
+% ===========================================================================
+
+\sectionslide{gsGreen}{03}{Informative cluster size}{A simulation with latent talent}
+
+\begin{frame}{Better players play more}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item Cluster size $m_i$ depends on the player's latent talent $t_i$
+    \item Ordinary GEE counts every \emph{play} once, so talented players dominate
+    \item The working correlation now changes the \emph{target}, not only the efficiency
+  \end{itemize}
+  \slidenote{Hoffman, Sen and Weinberg (2001); Williamson, Datta and Satten (2003)}
+\end{frame}
+
+\begin{frame}{Which estimand?}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \textbf{Independence}: each play counts once (average play)
+      \[ \textstyle\sum_{i}\sum_{j=1}^{m_i} x_{ij}\,(y_{ij}-\mu_{ij}) = 0 \]
+    \item \textbf{Cluster-weighted}: each player counts once (average player)
+      \[ \textstyle\sum_{i}\frac{1}{m_i}\sum_{j=1}^{m_i} x_{ij}\,(y_{ij}-\mu_{ij}) = 0 \]
+    \item \textbf{Exchangeable}: weights depend on the estimated correlation
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Simulation: latent talent}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.6em}
+        \item Shaped like the receiver data: 85 players, 51 candidates, real cluster sizes
+        \item Each player has a latent talent $t_i \sim N(0,1)$
+        \item Talent drives three things at once
+      \end{itemize}
+    \end{column}\hfill
+    \begin{column}{0.46\textwidth}
+      \centering
+      \begin{tikzpicture}[every node/.style={font=\small}, >=stealth]
+        \node[draw=gsGreen, line width=1.2pt, rounded corners, minimum width=2.2cm, minimum height=0.9cm]
+          (t) at (0,0) {Talent $t_i$};
+        \node[align=left, anchor=west] (a) at (1.9, 1.3)  {Outcome level};
+        \node[align=left, anchor=west] (b) at (1.9, 0)    {Effect of $x_1$ and $x_4$};
+        \node[align=left, anchor=west] (c) at (1.9,-1.3)  {Number of plays $m_i$};
+        \draw[->, line width=0.9pt, gsGreen] (t.east) -- (a.west);
+        \draw[->, line width=0.9pt, gsGreen] (t.east) -- (b.west);
+        \draw[->, line width=0.9pt, gsGreen] (t.east) -- (c.west);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Step 1: Better players play more}
+  \begin{columns}[t,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.5em}
+        \item $u_i = \Phi(t_i)$, the talent percentile
+        \item $q_i \sim \text{Beta}\big(\kappa u_i,\ \kappa(1-u_i)\big)$, so $E(q_i) = u_i$
+        \item $m_i$ = the $q_i$-th quantile of the 85 real cluster sizes (50 to 1{,}287 plays)
+        \item $\kappa$ sets how tightly playing time follows talent
+      \end{itemize}
+    \end{column}\hfill
+    \begin{column}{0.45\textwidth}
+      \centering
+      \begin{tabular}{lc}
+        \toprule
+        Scenario & Corr$(t_i, m_i)$ \\
+        \midrule
+        Control (uniform $q_i$) & 0.00 \\
+        $\kappa = 2$            & 0.79 \\
+        $\kappa = 10$           & 0.92 \\
+        $\kappa = 50$           & 0.98 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \slidenote{Spearman correlation, averaged over 100 simulated data sets.}
+\end{frame}
+
+\begin{frame}{Step 2: Covariates and outcome}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{Covariates}: $x_{ij} \sim N(0, \Sigma)$, $\Sigma_{jk} = 0.5^{|j-k|}$, $p = 51$, new draw every play
+    \item \textbf{Outcome}: continuous, like separation
+      \[
+        Y_{ij} = \underbrace{0.4\,x_{ij1} + 0.3\,x_{ij2} + 0.2\,x_{ij3}}_{\text{every player}}
+        + 0.5\,t_i + \underbrace{t_i\,(0.2\,x_{ij1} + 0.3\,x_{ij4})}_{\text{depends on talent}}
+        + \varepsilon_{ij}
+      \]
+    \item Player's slope on $x_1$: $0.4 + 0.2\,t_i$; on $x_4$: $0.3\,t_i$
+      \begin{itemize}
+        \item $x_4$ helps talented players, hurts weak ones, does nothing on average
+      \end{itemize}
+    \item Other 47 candidates: no effect
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Step 3: Two different truths}
+  \begin{itemize}
+    \item Average talent over players: 0. Average talent over \emph{plays}:
+      \[ \bar t_{\text{play}} = \textstyle\sum_i m_i t_i \big/ \sum_i m_i > 0 \]
+  \end{itemize}
+  \begin{center}
+  \begin{tabular}{lccc}
+    \toprule
+    Target & & $x_1$ & $x_4$ \\
+    \midrule
+    \textbf{Average player} & & $0.40$ & $0.00$ \\
+    Average play: control & $\bar t_{\text{play}} = 0.00$ & $0.40$ & $0.00$ \\
+    Average play: $\kappa = 10$ & $\bar t_{\text{play}} = 0.76$ & $0.55$ & $0.23$ \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vskip 0.3em
+  \begin{itemize}
+    \item $x_4$ is \textbf{noise for the average player}, a real effect for the average play
+    \item We compare every method against the average-player truth
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Step 4: Methods compared}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item 4 scenarios $\times$ 100 data sets, run as a job array on the cluster
+    \item Three estimating equations
+      \begin{itemize}
+        \item Independence, exchangeable, cluster-weighted ($1/m_i$, independence)
+      \end{itemize}
+    \item Each fit three ways
+      \begin{itemize}
+        \item GEE ($\lambda = 0$); PGEE at the CV minimum; PGEE with the one-SE rule
+        \item 4-fold CV holding out players; SCAD with $a = 3.7$
+      \end{itemize}
+    \item \textbf{Metrics}: bias and 95\% coverage; how often $x_4$ is selected; true and false positives
+  \end{itemize}
+\end{frame}
+
+% --------------------------------------------------------------------------
+%  Results: output/sim_talent_summary.csv (100 data sets per scenario)
+% --------------------------------------------------------------------------
+
+\begin{frame}{Only cluster weighting hits the average player}
+  \begin{center}
+  \begin{tabular}{lccc}
+    \toprule
+    GEE, $\kappa = 10$ & $x_1$ bias & $x_1$ coverage & $x_4$ bias \\
+    \midrule
+    Independence     & $+0.15$ & \phantom{0}0\% & $+0.23$ \\
+    Exchangeable     & $+0.15$ & \phantom{0}0\% & $+0.23$ \\
+    Cluster-weighted & $\phantom{+}0.00$ & 95\% & $\phantom{+}0.00$ \\
+    \midrule
+    \multicolumn{4}{l}{\small Control (no link to talent): all biases $\le 0.01$, coverage 92--96\%} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vskip 0.4em
+  \begin{itemize}
+    \item Independence correctly estimates the \emph{average play} ($x_1 = 0.55$, $x_4 = 0.23$)
+    \item Exchangeable does not help: same bias as independence
+  \end{itemize}
+  \slidenote{Same pattern for $\kappa = 2$ and $\kappa = 50$.}
+\end{frame}
+
+\begin{frame}{Selection follows the target}
+  \begin{center}
+  \begin{tabular}{lccc}
+    \toprule
+    PGEE (one-SE rule) & \multicolumn{2}{c}{$x_4$ selected} & False positives \\
+     & Control & $\kappa = 10$ & (of 47) \\
+    \midrule
+    Independence     & 0\% & \textbf{100\%} & 0 \\
+    Exchangeable     & 2\% & \textbf{100\%} & 0 \\
+    Cluster-weighted & 1\% & 2\%             & 0 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vskip 0.4em
+  \begin{itemize}
+    \item All methods keep the 3 true effects in every data set
+    \item Without weighting, PGEE always ``discovers'' an effect the average player does not have
+  \end{itemize}
+  \slidenote{At the CV minimum: $x_4$ kept in 100\% (independence, exchangeable) vs 39\% (cluster-weighted), with 0.5--3 false positives. PGEE shrinks $x_1$ from 0.40 to about 0.30.}
+\end{frame}
+
+\begin{frame}{What the simulation shows}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item When better players play more, ordinary GEE and PGEE describe the \textbf{better players}
+      \begin{itemize}
+        \item Biased estimates, 0\% coverage, a spurious selected covariate
+      \end{itemize}
+    \item Cluster weighting recovers the average player, for estimates \emph{and} selection
+    \item The working correlation does not fix it: exchangeable $\approx$ independence
+    \item For the NFL analyses: selected covariates describe plays, dominated by players with many snaps
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+%  04  PASS-RUSH PRESSURE
+% ===========================================================================
+\sectionslide{gsRed}{04}{Pass-Rush Pressure}{Defensive linemen; binary outcome}
+
+\begin{frame}{Setting}
+  \begin{itemize}
+    \item \textbf{Outcome}: Did this lineman \emph{pressure} the quarterback?
+      \begin{itemize}
+        \item Pressure = Forced a hurried throw, hit him, or sacked him
+        \item Recorded per player in the league's play data
+        \item 10.5\% of plays; typically 2.8\,s after the snap
+      \end{itemize}
+    \item \textbf{Data}: 76 defensive linemen, 25{,}645 passing plays
+      \begin{itemize}
+        \item Plays where the lineman did not rush are excluded
+      \end{itemize}
+    \item \textbf{Model}: Logit link
+      \begin{itemize}
+        \item Independence and exchangeable working correlations
+        \item 41 penalized candidates
+      \end{itemize}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Candidate Feature Classes}
+  \vskip 0.2em
+  \small
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}p{0.27\textwidth}p{0.70\textwidth}@{}}
+    \toprule
+    \textbf{Class} & \textbf{Features} \\
+    \midrule
+    Player (3)           & Weight, height, draft position \\
+    Early movement (7)   & Time to cross the line, speed at the snap,
+                           distance gained in each half-second, peak acceleration \\
+    Down \& distance (5) & Which of four attempts; yards still needed \\
+    Field \& clock (7)   & Yards from the end zone; quarter; final two minutes \\
+    Game state (4)       & Score difference; win probability; home team \\
+    Workload (3)         & Plays so far in the game; week; years in the league \\
+    Offense setup (7)    & Formation, e.g.\ quarterback standing back (signals a pass) \\
+    Coverage (5)         & How defenders guard receivers: man-to-man vs zone \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+\begin{frame}{One Feature Selected?}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \begin{center}
+      \begin{tabular}{lcc}
+        \toprule
+        Covariates kept (of 41) & Indep. & Exch. \\
+        \midrule
+        GEE, $|z| > 1.96$ & 16 & 14 \\
+        PGEE              & 1  & 1 \\
+        LASSO             & 1 &  \\
+        \bottomrule
+      \end{tabular}
+      \end{center}
+      \vskip 0.4em
+    \end{column}\hfill
+    \begin{column}{0.40\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.45em}
+        \item[\checkbox] Player
+        \item[\alt<2>{\checkboxticked}{\checkbox}] \alt<2>{\textcolor{figRed}{\textbf{Early movement}}}{Early movement}
+        \item[\checkbox] Down \& distance
+        \item[\checkbox] Field \& clock
+        \item[\checkbox] Game state
+        \item[\checkbox] Workload
+        \item[\checkbox] Offense setup
+        \item[\checkbox] Coverage
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Distance Gained 1.0--1.5\,s After Snap}
+  \framesubtitle{Straight-line yards from where the lineman lined up}
+  \fullimage[0.46]{figures/pressure_reveal.pdf}
+  \vskip -0.4em
+  % \begin{itemize}\small\setlength{\itemsep}{0.3em}
+  %   \item Kept under both working correlations; stable in 98\% (indep.) and 90\% (exch.) of half-samples
+  %   \item SCAD leaves it unshrunk: odds of pressure $\times 1.7$ per SD; the LASSO shrinks it to 0.19
+  %   \item Adding 36 Combine drill features as candidates: none selected
+  % \end{itemize}
+  \slidenote{GEE also adjusts for earlier half-second distances, which are collinear.}
+\end{frame}
+
+\begin{frame}{Play Length Artifact?}
+  \begin{columns}[t,onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      {\large\bfseries Evidence For}\par\vskip 0.2em
+      {\color{gsLightGray}\rule{\linewidth}{2pt}}
+      \begin{itemize}\setlength{\itemsep}{0.7em}
+        \item Pressure needs time:
+        \begin{itemize}
+            \item 0.3\% of plays with a throw before 1.5\,s
+            \item 21\% of plays after 4\,s
+        \end{itemize}
+        \item On quick throws, rushers gain less in 1.0--1.5\,s (1.5 vs 1.7\,yd)
+      \end{itemize}
+    \end{column}\hfill
+    \begin{column}{0.46\textwidth}
+      {\large\bfseries Evidence Against}\par\vskip 0.2em
+      {\color{gstri}\rule{\linewidth}{2pt}}
+      \begin{itemize}\setlength{\itemsep}{0.7em}
+        \item If we keep only throws after 2.5\,s, the estimate is unchanged: \textbf{0.54}
+        \item Adjusting for time to throw raises it to 0.63
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[c]{Not Artifact of Play Length}
+  \fullimage[0.70]{figures/pressure_play_length.pdf}
+  \figcaption{Left: within every play length, more distance gained means more pressure (correlation with time to throw: $-0.06$).
+    Right: logistic GEE with edge indicator, 95\% robust intervals. No throw = sack or quarterback scramble.}
+\end{frame}
+
+
+% ===========================================================================
+%  05  RECEIVER SEPARATION
+% ===========================================================================
+\sectionslide{gsOrange}{05}{Receiver separation}{Wide receivers; continuous outcome}
+
+\begin{frame}{Setting}
+  \begin{itemize}
+    \item \textbf{Outcome}: yards to the nearest defender when the ball is thrown
+      \begin{itemize}
+        \item Identity link; outcome in SD units
+      \end{itemize}
+    \item \textbf{Data}: 85 players, 31{,}801 plays
+    \item \textbf{Candidates}: 51 penalized covariates
+      \begin{itemize}
+        \item Adds route type (8 categories), defender's starting distance, receiver already moving, time to throw, peak speed
+      \end{itemize}
+    \item A \textbf{sanity check}: do we recover what coaches already know?
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The stable set}
+  \begin{imageright}[0.46]{figures/receivers.pdf}
+    \begin{itemize}
+      \item Route type
+      \item Defender's start distance ($+0.22$)
+      \item Man coverage ($-0.22$)
+      \item Two coverage schemes
+      \item End zone; already moving
+    \end{itemize}
+  \end{imageright}
+  \mock
+\end{frame}
+
+\begin{frame}[c]{PGEE is sparser than the LASSO}
+  \fullimage[0.58]{figures/separation_stability.pdf}
+  \figcaption{GEE flags 28, LASSO keeps 28, PGEE keeps 17, of which 15 are stable (kept in $\geq 80\%$ of half-samples)}
+\end{frame}
+
+% ===========================================================================
+%  WRAP-UP
+% ===========================================================================
+\sectioncolor{gsGray}
+
+\begin{frame}{Summary and next steps}
+  \begin{enumerate}
+    \item Simulation: when better players play more, only cluster weighting targets the average player
+    \item PGEE gives sparse, stable models where GEE flags many covariates
+    \item Pass-rush pressure: one signal, distance covered 1.0--1.5\,s after the snap
+    \item Receiver separation: selection matches football knowledge
+  \end{enumerate}
+  \begin{alertblock}{Next steps}
+    Add Combine tracking features as player-level candidates; cluster-weighted
+    PGEE on the NFL data; validate the solver against \texttt{PGEE} at convergence.
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}{Caveats}
+  \begin{itemize}
+    \item Sparsity depends on the one-SE rule: 24--30 covariates kept at the CV minimum
+    \item Within-player correlation is small (0.001--0.03)
+    \item Associations only: some covariates are partly consequences of the outcome
+    \item NFL fits are play-weighted: they describe players with many snaps
+  \end{itemize}
+\end{frame}
+
+{
+\sectioncolor{gsGray}
+\trianglesize{0.62\paperwidth}{0.92\paperheight}
+\hideslidenumbers
+\begin{frame}[c,plain]
+  \begin{minipage}{0.55\textwidth}
+    {\fontsize{30}{34}\selectfont\bfseries Thank you\par}
+    \vskip 0.8em
+    {\large\color{gsGray}Questions?\par}
+  \end{minipage}
+\end{frame}
+}
+
+% --- Backup: references -------------------------------------------------------
+\begin{frame}{References}
+  \scriptsize
+  \begin{columns}[t,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.12em}
+      \item Fan, J.\ and Li, R.\ (2001). Variable selection via nonconcave penalized likelihood and its oracle properties. \emph{JASA} 96, 1348--1360.
+      \item Friedman, J., Hastie, T.\ and Tibshirani, R.\ (2010). Regularization paths for GLMs via coordinate descent. \emph{J.\ Stat.\ Softw.} 33, 1--22.
+      \item Halekoh, U., H{\o}jsgaard, S.\ and Yan, J.\ (2006). The R package geepack. \emph{J.\ Stat.\ Softw.} 15, 1--11.
+      \item Hoffman, E.\,B., Sen, P.\,K.\ and Weinberg, C.\,R.\ (2001). Within-cluster resampling. \emph{Biometrika} 88, 1121--1134.
+      \item Inan, G.\ and Wang, L.\ (2017). PGEE: an R package. \emph{The R Journal} 9, 393--402.
+      \item Liang, K.-Y.\ and Zeger, S.\,L.\ (1986). Longitudinal data analysis using GLMs. \emph{Biometrika} 73, 13--22.
+      \end{itemize}
+    \end{column}
+    \hfill
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.12em}
+      \item Lopez, M.\ et al.\ (2026). NFL Big Data Bowl 2027. Kaggle.
+      \item Meinshausen, N.\ and B{\"u}hlmann, P.\ (2010). Stability selection. \emph{JRSS-B} 72, 417--473.
+      \item Tibshirani, R.\ (1996). Regression shrinkage and selection via the lasso. \emph{JRSS-B} 58, 267--288.
+      \item Wang, L., Zhou, J.\ and Qu, A.\ (2012). Penalized GEE for high-dimensional longitudinal data. \emph{Biometrics} 68, 353--360.
+      \item Williamson, J.\,M., Datta, S.\ and Satten, G.\,A.\ (2003). Marginal analyses when cluster size is informative. \emph{Biometrics} 59, 36--42.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\end{document}

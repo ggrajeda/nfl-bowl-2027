@@ -1,7 +1,11 @@
-# Wang, Zhou and Qu (2012), Example 1 (Section 5): design and per-replication code.
-# Shared by analysis/sim_wang_task.R (cluster), analysis/sim_wang_collect.R and view_data.qmd.
-# This file only defines settings and functions; sourcing it runs nothing.
-source("analysis/pgee_v2.R")
+# sim_wang.R: reproduces Wang, Zhou and Qu (2012), Example 1 (Section 5, Tables 1 and 2).
+#
+# Run from the repository root:
+#   Rscript analysis/sim_wang.R <task>    one replication (task 1-200: rho = 0.5 for 1-100, 0.8 for 101-200);
+#                                         on the cluster: sbatch slurm/sim_wang.sbatch
+#   Rscript analysis/sim_wang.R collect   combine the tasks into the paper's Tables 1 and 2
+# Sourcing this file (e.g. from view_data.qmd) only defines the settings and functions.
+source("analysis/functions.R")
 
 RHOS    <- c(0.5, 0.8)                                       # true within-cluster correlation
 REPS    <- 100                                               # replications per rho (paper: 100)
@@ -80,4 +84,56 @@ make_table2 <- function(reps) {
   tab <- tab[order(tab$corstr, tab$coef), ]
   rownames(tab) <- NULL
   tab
+}
+
+# --- Run: one task, or collect ---------------------------------------------------------------
+if (sys.nframe() == 0L) {
+  arg <- commandArgs(trailingOnly = TRUE)[1]
+  if (identical(arg, "collect")) {
+    files <- list.files("output/sim_wang", pattern = "^task_\\d+\\.rds$", full.names = TRUE)
+    if (length(files) == 0) stop("no finished tasks in output/sim_wang/")
+    results <- lapply(files, readRDS)
+
+    done    <- sapply(results, `[[`, "task")
+    missing <- setdiff(seq_len(length(RHOS) * REPS), done)
+    cat(length(done), "of", length(RHOS) * REPS, "tasks finished\n")
+    # Write the missing tasks as ranges (e.g. "2-100,102-200"), the format sbatch --array accepts.
+    as_ranges <- function(x) {
+      runs <- split(x, cumsum(c(1, diff(x) != 1)))
+      paste(sapply(runs, function(r) if (length(r) == 1) r else paste0(r[1], "-", r[length(r)])), collapse = ",")
+    }
+    if (length(missing)) cat("Missing tasks; resubmit with: sbatch --array=", as_ranges(missing), " slurm/sim_wang.sbatch\n", sep = "")
+
+    table1_all <- list(); table2_all <- list()
+    for (rho in RHOS) {
+      reps <- results[sapply(results, `[[`, "rho") == rho]
+      if (length(reps) == 0) next
+      t1 <- make_table1(reps); t2 <- make_table2(reps)
+      cat(sprintf("\n===== rho = %.1f (%d replications) =====\n", rho, length(reps)))
+      cat("\nTable 1: MSE, under (U) / over (O) / exact selection, true and false positives\n")
+      print(t1)
+      cat("\nTable 2 (PGEE): |bias|, sandwich SD (SD1), empirical SD (SD2), 95% coverage (CP, %)\n")
+      print(t2, digits = 3)
+      table1_all[[length(table1_all) + 1]] <- data.frame(rho = rho, method = rownames(t1), t1, row.names = NULL)
+      table2_all[[length(table2_all) + 1]] <- data.frame(rho = rho, t2)
+    }
+    write.csv(do.call(rbind, table1_all), "output/sim_wang_table1.csv", row.names = FALSE)
+    write.csv(do.call(rbind, table2_all), "output/sim_wang_table2.csv", row.names = FALSE)
+    cat("\nWrote output/sim_wang_table1.csv and output/sim_wang_table2.csv\n")
+  } else {
+    task <- as.integer(arg)
+    if (is.na(task) || task < 1 || task > length(RHOS) * REPS) stop("task must be between 1 and ", length(RHOS) * REPS)
+    rho <- RHOS[(task - 1) %/% REPS + 1]
+    rep <- (task - 1) %% REPS + 1
+
+    set.seed(2012 * 1000 + task)                 # a different, reproducible seed for every task
+    start  <- Sys.time()
+    result <- one_replication(rho)
+    result$rho <- rho; result$rep <- rep; result$task <- task
+
+    dir.create("output/sim_wang", recursive = TRUE, showWarnings = FALSE)
+    saveRDS(result, sprintf("output/sim_wang/task_%03d.rds", task))
+    cat(sprintf("task %d: rho = %.1f, replication %d done in %.1f minutes\n",
+                task, rho, rep, as.numeric(Sys.time() - start, units = "mins")))
+  }
 }

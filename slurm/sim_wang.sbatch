@@ -6,7 +6,7 @@
 #   mkdir -p logs
 #   sbatch slurm/sim_wang.sbatch
 # Then, when all tasks are done:
-#   Rscript analysis/sim_wang_collect.R
+#   Rscript analysis/sim_wang.R collect
 #
 # Check the partition name and R module for your cluster (`sinfo` lists partitions,
 # `module avail R` lists R versions).
@@ -25,4 +25,4 @@ export OMP_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1
 
 cd "$SLURM_SUBMIT_DIR"
-Rscript analysis/sim_wang_task.R "$SLURM_ARRAY_TASK_ID"
+Rscript analysis/sim_wang.R "$SLURM_ARRAY_TASK_ID"

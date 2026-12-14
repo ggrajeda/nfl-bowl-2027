@@ -1,13 +1,14 @@
-# pgee_v2.R: penalized GEE, written to follow Wang, Zhou and Qu (2012),
-# "Penalized generalized estimating equations for high-dimensional longitudinal data
-# analysis", Biometrics 68, 353-360. Each step names the part of the paper it implements.
+# functions.R: every function the analysis uses.
 #
-# Written for readability, not speed: it builds each cluster's m_i x m_i working
-# correlation matrix explicitly, as the paper's formulas do. For a faster version of
-# the same method see pgee_fast.R.
+#   Sections 1-6: penalized GEE (PGEE), written to follow Wang, Zhou and Qu (2012),
+#     "Penalized generalized estimating equations for high-dimensional longitudinal data
+#     analysis", Biometrics 68, 353-360. Each step names the part of the paper it implements.
+#   Section 7: the steps run on one data set (GEE, CV, PGEE, stability), used by run.R.
+#
+# Sourcing this file only defines functions; it runs nothing.
 #
 # Usage:
-#   source("analysis/pgee_v2.R")
+#   source("analysis/functions.R")
 #   fit <- pgee_v2(X, y, id, family = "gaussian", corstr = "exchangeable", lambda = 0.1)
 #   cv  <- cv_pgee_v2(X, y, id, lambdas = seq(0.02, 0.5, length.out = 10), K = 4,
 #                     family = "gaussian", corstr = "exchangeable")
@@ -233,4 +234,45 @@ cv_pgee_v2 <- function(X, y, id, lambdas, K = 4, weights = NULL, ...) {
 
   list(lambdas = lambdas, cv_error = cv_error, cv_se = cv_se,
        lambda_best = lambdas[j_best], lambda_1se = lambdas[j_1se])
+}
+
+
+# --- 7. One data set: GEE, CV, PGEE and stability ------------------------------------------
+
+# Lambda grid from the data: lambda_max is where every penalized coefficient is zero
+# (|score_j| / n at the intercept-only fit), then n_lambda values down to ratio * lambda_max.
+lambda_grid <- function(X, y, id, n_lambda, ratio, weights = rep(1, length(y))) {
+  w  <- weights * length(y) / sum(weights)
+  mu <- sum(w * y) / sum(w)
+  lambda_max <- max(abs(crossprod(X, w * (y - mu)))) / length(unique(id))
+  lambda_max * exp(seq(0, log(ratio), length.out = n_lambda))
+}
+
+# For one analysis set S (from data.R) and one working correlation:
+#   GEE (lambda = 0) with robust z-values; K-fold CV over players; PGEE at the CV minimum and
+#   with the one-SE rule; stability = share of B half-samples of players in which PGEE
+#   (one-SE lambda) keeps each covariate.
+# Returns one row per penalized covariate.
+analyze_set <- function(S, corstr, K = 5, B = 50, n_lambda = 15, iterations = 50) {
+  X <- as.matrix(S$d[, c(S$unpen, S$pen)]); y <- S$d$y; id <- S$d$id; pen <- S$pen
+  fit <- function(Xf, yf, idf, lambda) pgee_v2(Xf, yf, idf, family = S$family, corstr = corstr,
+                                               lambda = lambda, unpenalized = S$unpen, iterations = iterations)
+  t0 <- Sys.time()
+  g0 <- fit(X, y, id, 0)
+  lambdas <- lambda_grid(X[, pen], y, id, n_lambda, ratio = 0.001)
+  cv <- cv_pgee_v2(X, y, id, lambdas, K = K, family = S$family, corstr = corstr,
+                   unpenalized = S$unpen, iterations = iterations)
+  f_min <- fit(X, y, id, cv$lambda_best)
+  f_1se <- fit(X, y, id, cv$lambda_1se)
+  players <- unique(id); kept <- setNames(numeric(length(pen)), pen)
+  for (b in seq_len(B)) {
+    half <- id %in% sample(players, length(players) %/% 2)
+    kept <- kept + fit(X[half, ], y[half], id[half], cv$lambda_1se)$selected[pen]
+  }
+  cat(sprintf("%s: tau = %.3f; lambda min %.4f / 1se %.4f; converged: %s; %.1f min\n", corstr, g0$tau,
+              cv$lambda_best, cv$lambda_1se, all(g0$converged, f_min$converged, f_1se$converged),
+              as.numeric(Sys.time() - t0, units = "mins")))
+  data.frame(gee = g0$coefficients[pen], gee_z = (g0$coefficients / g0$se)[pen],
+             pgee_min = f_min$coefficients[pen], pgee_1se = f_1se$coefficients[pen],
+             stab = kept / B, row.names = NULL)
 }

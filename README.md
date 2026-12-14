@@ -48,6 +48,21 @@ As a secondary step, I will relate in-game burst to whether the player pressures
 
 Although this dataset comes from the NFL, the statistical approach is directly relevant to public health: A single standardized movement assessment (e.g., a gait or balance test at a clinic visit) can yield many candidate features, measured once per person. Wearable sensors can then record repeated real-world outcomes for that person over the following months. Cluster size is often informative in this setting, too, as people in worse health may wear devices less or drop out sooner.
 
+## Code
+
+Run everything from the repository root.
+
+| File | What it does |
+|---|---|
+| `analysis/data.R` | Raw competition files → `output/analysis_sets.rds` (pass rush and receivers) |
+| `analysis/functions.R` | All functions: PGEE following Wang, Zhou and Qu (2012), CV, and the per-data-set analysis |
+| `analysis/run.R` | `Rscript analysis/run.R receivers` (or `pass_rush`): GEE, PGEE, LASSO → `output/<set>_results.csv` |
+| `analysis/figures.R` | All figures → `figures/` |
+| `analysis/sim_wang.R` | Reproduction of the paper's Example 1 (cluster: `slurm/sim_wang.sbatch`) |
+| `analysis/sim_talent.R` | Informative cluster size simulation (cluster: `slurm/sim_talent.sbatch`) |
+
+`archive/` holds earlier exploratory scripts (including `pgee_fast.R`); they are not part of the analysis and may not run as they are.
+
 ## Data
 
 The data are not included in this repository. Download them from the [NFL Big Data Bowl 2027 competition page](https://www.kaggle.com/competitions/nfl-big-data-bowl-2027) and place the CSV files in `nfl-big-data-bowl-2027/` at the repository root.
